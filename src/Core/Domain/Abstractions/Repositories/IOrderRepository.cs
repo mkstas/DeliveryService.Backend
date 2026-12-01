@@ -28,6 +28,13 @@ namespace Domain.Abstractions.Repositories
         Task<List<Order>> GetOrdersAsync();
 
         /// <summary>
+        /// Returns the orders placed by the specified user, newest first.
+        /// </summary>
+        /// <param name="userId">The identifier of the user who placed the orders.</param>
+        /// <returns>The matching orders.</returns>
+        Task<List<Order>> GetOrdersByUserAsync(Guid userId);
+
+        /// <summary>
         /// Updates the specified order.
         /// </summary>
         /// <param name="order">The order to update.</param>

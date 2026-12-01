@@ -1,4 +1,4 @@
-﻿using Domain.Entities;
+using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -69,9 +69,6 @@ namespace Infrastructure.Persistence.Configurations
                               .HasKey("role_id", "user_id"));
 
             builder.Navigation(u => u.Roles)
-                   .UsePropertyAccessMode(PropertyAccessMode.Field);
-
-            builder.Navigation(u => u.Payments)
                    .UsePropertyAccessMode(PropertyAccessMode.Field);
         }
     }

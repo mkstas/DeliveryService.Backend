@@ -54,7 +54,6 @@ namespace Presentation.Controllers
         /// <param name="imageName">The name of the image in the storage.</param>
         /// <returns>A task that represents the asynchronous operation. The result contains the image file stream and its content type.</returns>
         [HttpGet("users/{imageName}")]
-        [Authorize]
         public async Task<IActionResult> GetUserImageAsync([FromRoute] string imageName)
         {
             var (stream, contentType) = await userService.GetUserImageAsync(imageName);
@@ -172,7 +171,6 @@ namespace Presentation.Controllers
         /// <param name="imageName">The name of the image in the storage.</param>
         /// <returns>A task that represents the asynchronous operation. The result contains the image file stream and its content type.</returns>
         [HttpGet("restaurants/{imageName}")]
-        [HasPermission(Permissions.Restaurants.Read)]
         public async Task<IActionResult> GetRestaurantImageAsync([FromRoute] string imageName)
         {
             var (stream, contentType) = await restaurantService.GetRestaurantImageAsync(imageName);
@@ -219,7 +217,6 @@ namespace Presentation.Controllers
         /// <param name="imageName">The name of the image in the storage.</param>
         /// <returns>A task that represents the asynchronous operation. The result contains the image file stream and its content type.</returns>
         [HttpGet("dishes/{imageName}")]
-        [HasPermission(Permissions.Dishes.Read)]
         public async Task<IActionResult> GetDishImageAsync([FromRoute] string imageName)
         {
             var (stream, contentType) = await dishService.GetDishImageAsync(imageName);

@@ -85,6 +85,62 @@ namespace Presentation.Controllers
         }
 
         /// <summary>
+        /// Sends a confirmation code to a new email address of the current user.
+        /// </summary>
+        /// <param name="request">The email address change request.</param>
+        /// <returns>A task that represents the asynchronous operation. The result contains a <c>200 OK</c> response.</returns>
+        [HttpPost("me/email/request")]
+        [Authorize]
+        public async Task<IActionResult> RequestEmailChangeAsync([FromBody] RequestEmailChangeRequest request)
+        {
+            await userService.RequestEmailChangeAsync(User.GetCurrentId(), request);
+
+            return Ok();
+        }
+
+        /// <summary>
+        /// Confirms the email address change of the current user.
+        /// </summary>
+        /// <param name="request">The email address change confirmation request.</param>
+        /// <returns>A task that represents the asynchronous operation. The result contains a <c>200 OK</c> response.</returns>
+        [HttpPost("me/email/confirm")]
+        [Authorize]
+        public async Task<IActionResult> ConfirmEmailChangeAsync([FromBody] ConfirmEmailChangeRequest request)
+        {
+            await userService.ConfirmEmailChangeAsync(User.GetCurrentId(), request);
+
+            return Ok();
+        }
+
+        /// <summary>
+        /// Sends a confirmation code to the email address of the current user before changing the password.
+        /// </summary>
+        /// <param name="request">The password change request.</param>
+        /// <returns>A task that represents the asynchronous operation. The result contains a <c>200 OK</c> response.</returns>
+        [HttpPost("me/password/request")]
+        [Authorize]
+        public async Task<IActionResult> RequestPasswordChangeAsync([FromBody] RequestPasswordChangeRequest request)
+        {
+            await userService.RequestPasswordChangeAsync(User.GetCurrentId(), request);
+
+            return Ok();
+        }
+
+        /// <summary>
+        /// Confirms the password change of the current user.
+        /// </summary>
+        /// <param name="request">The password change confirmation request.</param>
+        /// <returns>A task that represents the asynchronous operation. The result contains a <c>200 OK</c> response.</returns>
+        [HttpPost("me/password/confirm")]
+        [Authorize]
+        public async Task<IActionResult> ConfirmPasswordChangeAsync([FromBody] ConfirmPasswordChangeRequest request)
+        {
+            await userService.ConfirmPasswordChangeAsync(User.GetCurrentId(), request);
+
+            return Ok();
+        }
+
+        /// <summary>
         /// Adds a role to a user.
         /// </summary>
         /// <param name="request">The user role assignment request.</param>
@@ -111,34 +167,6 @@ namespace Presentation.Controllers
             [FromRoute] Guid roleId)
         {
             await userService.RemoveUserRoleAsync(userId, roleId);
-
-            return NoContent();
-        }
-
-        /// <summary>
-        /// Adds a payment method for the current user.
-        /// </summary>
-        /// <param name="request">The payment addition request.</param>
-        /// <returns>A task that represents the asynchronous operation. The result contains a <c>201 Created</c> response.</returns>
-        [HttpPost("payments")]
-        [Authorize]
-        public async Task<IActionResult> AddPaymentAsync([FromBody] AddPaymentRequest request)
-        {
-            await userService.AddPaymentAsync(User.GetCurrentId(), request);
-
-            return Created();
-        }
-
-        /// <summary>
-        /// Removes a payment method for the current user.
-        /// </summary>
-        /// <param name="paymentId">The payment identifier.</param>
-        /// <returns>A task that represents the asynchronous operation. The result contains a <c>204 No Content</c> response.</returns>
-        [HttpDelete("payments/{paymentId:guid}")]
-        [Authorize]
-        public async Task<IActionResult> RemovePaymentMethodAsync([FromRoute] Guid paymentId)
-        {
-            await userService.RemovePaymentAsync(User.GetCurrentId(), paymentId);
 
             return NoContent();
         }

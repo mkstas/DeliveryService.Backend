@@ -25,7 +25,8 @@ namespace Application.Services
                 request.Address,
                 request.Cost,
                 OrderDetailsSerializer.Serialize(request.Details),
-                request.Comment));
+                request.Comment,
+                request.CardNumber));
 
             await cacheService.RemoveAsync(CacheKeys.Orders.All);
         }
@@ -44,6 +45,14 @@ namespace Application.Services
             await cacheService.SetAsync(CacheKeys.Orders.All, response, TimeSpan.FromHours(1));
 
             return response;
+        }
+
+        /// <inheritdoc />
+        public async Task<IReadOnlyList<OrderResponse>> GetOrdersByUserAsync(Guid userId)
+        {
+            var orders = await orderRepository.GetOrdersByUserAsync(userId);
+
+            return [.. orders.Select(MapToResponse)];
         }
 
         public async Task<IReadOnlyList<OrderResponse>> GetOrdersByRestaurantAsync(Guid restaurantId)
@@ -85,6 +94,9 @@ namespace Application.Services
             order.ChangeDetails(OrderDetailsSerializer.Serialize(request.Details));
             order.ChangeComment(request.Comment);
 
+            if (request.CardNumber is not null)
+                order.ChangeCardNumber(request.CardNumber);
+
             await orderRepository.UpdateOrderAsync(order);
             await cacheService.RemoveAsync(CacheKeys.Orders.All);
         }
@@ -118,7 +130,9 @@ namespace Application.Services
                 order.Address,
                 order.Cost,
                 OrderDetailsSerializer.Deserialize(order.Details),
-                order.Comment);
+                order.Comment,
+                order.CardNumber,
+                order.CreatedAt);
         }
     }
 }

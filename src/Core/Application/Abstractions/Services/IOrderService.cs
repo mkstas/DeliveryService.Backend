@@ -22,6 +22,13 @@ namespace Application.Abstractions.Services
         Task<IReadOnlyList<OrderResponse>> GetOrdersAsync();
 
         /// <summary>
+        /// Returns the orders placed by the specified user.
+        /// </summary>
+        /// <param name="userId">The user identifier.</param>
+        /// <returns>The orders placed by the user.</returns>
+        Task<IReadOnlyList<OrderResponse>> GetOrdersByUserAsync(Guid userId);
+
+        /// <summary>
         /// Returns the orders that contain at least one dish of the specified restaurant.
         /// </summary>
         /// <param name="restaurantId">The restaurant identifier.</param>

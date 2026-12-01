@@ -117,6 +117,124 @@ namespace Application.Services
         }
 
         /// <inheritdoc />
+        public async Task RequestEmailChangeAsync(Guid userId, RequestEmailChangeRequest request)
+        {
+            var user = await userRepository.GetUserByIdAsync(userId)
+                ?? throw new NotFoundException<User>(userId);
+
+            var newEmailAddress = request.NewEmailAddress.Trim();
+
+            if (string.Equals(user.EmailAddress, newEmailAddress, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("The new email address matches the current one.");
+
+            var existingUser = await userRepository.GetUserByEmailAsync(newEmailAddress);
+
+            if (existingUser is not null && existingUser.Id != userId)
+                throw new ConflictException<User>(newEmailAddress);
+
+            var code = VerificationCode.Generate();
+
+            await cacheService.SetAsync(
+                CacheKeys.Users.EmailChangePending(userId),
+                newEmailAddress,
+                TimeSpan.FromMinutes(VerificationCode.LifetimeMinutes));
+            await cacheService.SetAsync(
+                CacheKeys.Users.EmailChangeCode(userId),
+                code,
+                TimeSpan.FromMinutes(VerificationCode.LifetimeMinutes));
+
+            await emailService.SendEmailAsync(
+                newEmailAddress,
+                "Подтверждение смены электронной почты Delivery Service.",
+                $"Код подтверждения: {code}. Код действителен в течение {VerificationCode.LifetimeMinutes} минут.");
+        }
+
+        /// <inheritdoc />
+        public async Task ConfirmEmailChangeAsync(Guid userId, ConfirmEmailChangeRequest request)
+        {
+            var user = await userRepository.GetUserByIdAsync(userId)
+                ?? throw new NotFoundException<User>(userId);
+
+            var pendingEmailAddress = await cacheService.GetAsync<string>(CacheKeys.Users.EmailChangePending(userId))
+                ?? throw new InvalidOperationException("There is no pending email address change.");
+
+            var cachedCode = await cacheService.GetAsync<string>(CacheKeys.Users.EmailChangeCode(userId))
+                ?? throw new InvalidOperationException("There is no pending email address change.");
+
+            if (!string.Equals(pendingEmailAddress, request.NewEmailAddress.Trim(), StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("The email address does not match the pending change.");
+
+            if (cachedCode != request.Code)
+                throw new UnauthorizedAccessException("Invalid or expired verification code.");
+
+            var existingUser = await userRepository.GetUserByEmailAsync(pendingEmailAddress);
+
+            if (existingUser is not null && existingUser.Id != userId)
+                throw new ConflictException<User>(pendingEmailAddress);
+
+            user.ChangeEmailAddress(pendingEmailAddress);
+
+            await userRepository.UpdateUserAsync(user);
+
+            await cacheService.RemoveAsync(CacheKeys.Users.EmailChangePending(userId));
+            await cacheService.RemoveAsync(CacheKeys.Users.EmailChangeCode(userId));
+            await cacheService.RemoveAsync(CacheKeys.Users.All);
+        }
+
+        /// <inheritdoc />
+        public async Task RequestPasswordChangeAsync(Guid userId, RequestPasswordChangeRequest request)
+        {
+            var user = await userRepository.GetUserByIdAsync(userId)
+                ?? throw new NotFoundException<User>(userId);
+
+            if (!PasswordHasher.Verify(request.CurrentPassword, user.PasswordHash))
+                throw new UnauthorizedAccessException("Incorrect password.");
+
+            if (PasswordHasher.Verify(request.NewPassword, user.PasswordHash))
+                throw new InvalidOperationException("The new password matches the current one.");
+
+            var code = VerificationCode.Generate();
+
+            await cacheService.SetAsync(
+                CacheKeys.Users.PasswordChangePending(userId),
+                PasswordHasher.Generate(request.NewPassword),
+                TimeSpan.FromMinutes(VerificationCode.LifetimeMinutes));
+            await cacheService.SetAsync(
+                CacheKeys.Users.PasswordChangeCode(userId),
+                code,
+                TimeSpan.FromMinutes(VerificationCode.LifetimeMinutes));
+
+            await emailService.SendEmailAsync(
+                user.EmailAddress,
+                "Подтверждение смены пароля Delivery Service.",
+                $"Код подтверждения: {code}. Код действителен в течение {VerificationCode.LifetimeMinutes} минут.");
+        }
+
+        /// <inheritdoc />
+        public async Task ConfirmPasswordChangeAsync(Guid userId, ConfirmPasswordChangeRequest request)
+        {
+            var user = await userRepository.GetUserByIdAsync(userId)
+                ?? throw new NotFoundException<User>(userId);
+
+            var pendingPasswordHash = await cacheService.GetAsync<string>(CacheKeys.Users.PasswordChangePending(userId))
+                ?? throw new InvalidOperationException("There is no pending password change.");
+
+            var cachedCode = await cacheService.GetAsync<string>(CacheKeys.Users.PasswordChangeCode(userId))
+                ?? throw new InvalidOperationException("There is no pending password change.");
+
+            if (cachedCode != request.Code)
+                throw new UnauthorizedAccessException("Invalid or expired verification code.");
+
+            user.ChangePasswordHash(pendingPasswordHash);
+
+            await userRepository.UpdateUserAsync(user);
+
+            await cacheService.RemoveAsync(CacheKeys.Users.PasswordChangePending(userId));
+            await cacheService.RemoveAsync(CacheKeys.Users.PasswordChangeCode(userId));
+            await cacheService.RemoveAsync(CacheKeys.Users.All);
+        }
+
+        /// <inheritdoc />
         public async Task<IReadOnlyList<UserResponse>> GetUsersAsync(string? search = null)
         {
             if (string.IsNullOrWhiteSpace(search))
@@ -143,8 +261,7 @@ namespace Application.Services
         private static UserResponse MapToResponse(User user)
         {
             return new UserResponse(user.Id, user.EmailAddress, user.Name, user.ImageUrl, user.RestaurantId,
-                [.. user.Roles.Select(r => new UserRoleResponse(r.Id, r.Name))],
-                [.. user.Payments.Select(p => new PaymentResponse(p.Id, p.CardNumber))]);
+                [.. user.Roles.Select(r => new UserRoleResponse(r.Id, r.Name))]);
         }
 
         /// <inheritdoc />
@@ -154,8 +271,7 @@ namespace Application.Services
                 ?? throw new NotFoundException<User>(userId);
 
             var response = new UserResponse(user.Id, user.EmailAddress, user.Name, user.ImageUrl, user.RestaurantId,
-                [.. user.Roles.Select(r => new UserRoleResponse(r.Id, r.Name))],
-                [.. user.Payments.Select(p => new PaymentResponse(p.Id, p.CardNumber))]);
+                [.. user.Roles.Select(r => new UserRoleResponse(r.Id, r.Name))]);
 
             return response;
         }
@@ -197,36 +313,6 @@ namespace Application.Services
                 ?? throw new NotFoundException<Role>(roleId);
 
             user.RemoveRole(role);
-
-            await userRepository.UpdateUserAsync(user);
-            await cacheService.RemoveAsync(CacheKeys.Users.All);
-        }
-
-        /// <inheritdoc />
-        public async Task AddPaymentAsync(Guid userId, AddPaymentRequest request)
-        {
-            var user = await userRepository.GetUserByIdAsync(userId)
-                ?? throw new NotFoundException<User>(userId);
-
-            if (await userRepository.PaymentCardExistsAsync(request.CardNumber))
-                throw new ConflictException<Payment>(request.CardNumber);
-
-            user.AddPayment(request.CardNumber);
-
-            await userRepository.UpdateUserAsync(user);
-            await cacheService.RemoveAsync(CacheKeys.Users.All);
-        }
-
-        /// <inheritdoc />
-        public async Task RemovePaymentAsync(Guid userId, Guid paymentId)
-        {
-            var user = await userRepository.GetUserByIdAsync(userId)
-                ?? throw new NotFoundException<User>(userId);
-
-            var payment = user.Payments.FirstOrDefault(pm => pm.Id == paymentId)
-                ?? throw new NotFoundException<Payment>(paymentId);
-
-            user.RemovePayment(payment);
 
             await userRepository.UpdateUserAsync(user);
             await cacheService.RemoveAsync(CacheKeys.Users.All);

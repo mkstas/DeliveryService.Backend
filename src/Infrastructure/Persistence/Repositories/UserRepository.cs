@@ -30,7 +30,6 @@ namespace Infrastructure.Persistence.Repositories
         {
             var query = context.Users
                 .Include(u => u.Roles)
-                .Include(u => u.Payments)
                 .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(search))
@@ -47,7 +46,6 @@ namespace Infrastructure.Persistence.Repositories
         {
             return await context.Users
                 .Include(u => u.Roles)
-                .Include(u => u.Payments)
                 .FirstOrDefaultAsync(u => u.Id == userId);
         }
 
@@ -56,14 +54,7 @@ namespace Infrastructure.Persistence.Repositories
         {
             return await context.Users
                 .Include(u => u.Roles)
-                .Include(u => u.Payments)
                 .FirstOrDefaultAsync(u => u.EmailAddress == address);
-        }
-
-        /// <inheritdoc />
-        public async Task<bool> PaymentCardExistsAsync(string cardNumber)
-        {
-            return await context.Users.AnyAsync(u => u.Payments.Any(p => p.CardNumber == cardNumber));
         }
 
         /// <inheritdoc />

@@ -4,6 +4,7 @@ using Application.DTOs.Common;
 using Application.DTOs.Orders;
 using Domain.Abstractions.Permissions;
 using Infrastructure.AuthService.Permissions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Presentation.Extensions;
 
@@ -52,6 +53,19 @@ namespace Presentation.Controllers
             var orders = await orderService.GetOrdersAsync();
 
             return Ok(orders.ToPaged(pagination));
+        }
+
+        /// <summary>
+        /// Retrieves the orders placed by the current user.
+        /// </summary>
+        /// <returns>A task that represents the asynchronous operation. The result contains a <c>200 OK</c> response with the matching orders.</returns>
+        [HttpGet("client")]
+        [Authorize]
+        public async Task<ActionResult<IReadOnlyList<OrderResponse>>> GetMyOrdersAsync()
+        {
+            var orders = await orderService.GetOrdersByUserAsync(User.GetCurrentId());
+
+            return Ok(orders);
         }
 
         /// <summary>

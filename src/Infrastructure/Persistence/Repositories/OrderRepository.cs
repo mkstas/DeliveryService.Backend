@@ -19,6 +19,15 @@ namespace Infrastructure.Persistence.Repositories
                 .ToListAsync();
         }
 
+        public async Task<List<Order>> GetOrdersByUserAsync(Guid userId)
+        {
+            return await context.Orders
+                .Include(o => o.User)
+                .Where(o => o.UserId == userId)
+                .OrderByDescending(o => o.CreatedAt)
+                .ToListAsync();
+        }
+
         public async Task<Order?> GetOrderByIdAsync(Guid orderId)
         {
             return await context.Orders

@@ -16,6 +16,7 @@ namespace Infrastructure.Persistence.Repositories
         {
             return await context.CartItems
                 .Include(ci => ci.Dish)
+                    .ThenInclude(d => d.Restaurant)
                 .Where(ci => ci.UserId == userId)
                 .ToListAsync();
         }
@@ -24,6 +25,7 @@ namespace Infrastructure.Persistence.Repositories
         {
             return await context.CartItems
                 .Include(ci => ci.Dish)
+                    .ThenInclude(d => d.Restaurant)
                 .FirstOrDefaultAsync(ci => ci.UserId == userId && ci.Id == cartItemId);
         }
 

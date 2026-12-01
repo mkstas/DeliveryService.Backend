@@ -46,6 +46,34 @@ namespace Application.Abstractions.Services
         Task<IReadOnlyList<UserResponse>> GetUsersAsync(string? search = null);
 
         /// <summary>
+        /// Sends a confirmation code to a new email address of the specified user.
+        /// </summary>
+        /// <param name="userId">The user identifier.</param>
+        /// <param name="request">The request to change the email address.</param>
+        Task RequestEmailChangeAsync(Guid userId, RequestEmailChangeRequest request);
+
+        /// <summary>
+        /// Confirms the email address change with the code sent to the new address.
+        /// </summary>
+        /// <param name="userId">The user identifier.</param>
+        /// <param name="request">The request to confirm the email address change.</param>
+        Task ConfirmEmailChangeAsync(Guid userId, ConfirmEmailChangeRequest request);
+
+        /// <summary>
+        /// Sends a confirmation code to the email address of the specified user before changing the password.
+        /// </summary>
+        /// <param name="userId">The user identifier.</param>
+        /// <param name="request">The request to change the password.</param>
+        Task RequestPasswordChangeAsync(Guid userId, RequestPasswordChangeRequest request);
+
+        /// <summary>
+        /// Confirms the password change with the code sent to the user email address.
+        /// </summary>
+        /// <param name="userId">The user identifier.</param>
+        /// <param name="request">The request to confirm the password change.</param>
+        Task ConfirmPasswordChangeAsync(Guid userId, ConfirmPasswordChangeRequest request);
+
+        /// <summary>
         /// Returns a user by its identifier.
         /// </summary>
         /// <param name="userId">The user identifier.</param>
@@ -72,20 +100,6 @@ namespace Application.Abstractions.Services
         /// <param name="userId">The user identifier.</param>
         /// <param name="roleId">The role identifier.</param>
         Task RemoveUserRoleAsync(Guid userId, Guid roleId);
-
-        /// <summary>
-        /// Adds a payment to the specified user.
-        /// </summary>
-        /// <param name="userId">The user identifier.</param>
-        /// <param name="request">The request to add payment.</param>
-        Task AddPaymentAsync(Guid userId, AddPaymentRequest request);
-
-        /// <summary>
-        /// Removes a payment from the specified user.
-        /// </summary>
-        /// <param name="userId">The user identifier.</param>
-        /// <param name="paymentId">The payment identifier.</param>
-        Task RemovePaymentAsync(Guid userId, Guid paymentId);
 
         /// <summary>
         /// Uploads and assigns an image to the specified user.

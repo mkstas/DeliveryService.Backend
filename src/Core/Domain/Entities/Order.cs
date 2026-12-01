@@ -10,6 +10,16 @@ namespace Domain.Entities
     public class Order : BaseEntity
     {
         /// <summary>
+        /// The mask prefix used for masked card numbers.
+        /// </summary>
+        private const string CARD_NUMBER_MASK_PREFIX = "**** **** **** ";
+
+        /// <summary>
+        /// The number of digits in a card number.
+        /// </summary>
+        public const int CARD_NUMBER_DIGITS = 16;
+
+        /// <summary>
         /// The identifier of the user who placed the order.
         /// </summary>
         public Guid UserId { get; private init; }
@@ -40,12 +50,18 @@ namespace Domain.Entities
         public string? Comment { get; private set; }
 
         /// <summary>
+        /// The masked card number used to pay for the order, if any.
+        /// Only the last four digits are stored.
+        /// </summary>
+        public string? CardNumber { get; private set; }
+
+        /// <summary>
         /// The user who placed the order.
         /// </summary>
         public User User { get; private init; } = null!;
 
         [JsonConstructor]
-        private Order(Guid userId, string status, string address, decimal cost, string? details, string? comment)
+        private Order(Guid userId, string status, string address, decimal cost, string? details, string? comment, string? cardNumber)
         {
             UserId = userId;
             Status = status;
@@ -53,6 +69,7 @@ namespace Domain.Entities
             Cost = cost;
             Details = details;
             Comment = comment;
+            CardNumber = cardNumber;
         }
 
         /// <summary>
@@ -64,14 +81,36 @@ namespace Domain.Entities
         /// <param name="cost">The total cost of the order. Must not be negative.</param>
         /// <param name="details">The additional order details, if any.</param>
         /// <param name="comment">The comment left by the user, if any.</param>
+        /// <param name="cardNumber">The card number used to pay for the order, if any. Only the last four digits are kept.</param>
         /// <returns>A new <see cref="Order"/> instance.</returns>
-        public static Order Create(Guid userId, string status, string address, decimal cost, string? details = null, string? comment = null)
+        public static Order Create(Guid userId, string status, string address, decimal cost, string? details = null, string? comment = null, string? cardNumber = null)
         {
             ValidationHelper.CheckNotNullOrEmpty(status, nameof(status));
             ValidationHelper.CheckNotNullOrEmpty(address, nameof(address));
             ArgumentOutOfRangeException.ThrowIfNegative(cost);
 
-            return new(userId, status, address, cost, details, comment);
+            var maskedCardNumber = cardNumber is null ? null : MaskCardNumber(cardNumber);
+
+            return new(userId, status, address, cost, details, comment, maskedCardNumber);
+        }
+
+        /// <summary>
+        /// Masks the specified card number, keeping only the last four digits.
+        /// </summary>
+        /// <param name="cardNumber">The card number to mask. Must consist of exactly <see cref="CARD_NUMBER_DIGITS"/> digits.</param>
+        /// <returns>The masked card number, for example <c>**** **** **** 1111</c>.</returns>
+        public static string MaskCardNumber(string cardNumber)
+        {
+            ValidationHelper.CheckNotNullOrEmpty(cardNumber, nameof(cardNumber));
+
+            var digits = new string([.. cardNumber.Where(char.IsDigit)]);
+
+            if (digits.Length != CARD_NUMBER_DIGITS)
+            {
+                throw new ArgumentException($"Card number must consist of exactly {CARD_NUMBER_DIGITS} digits.", nameof(cardNumber));
+            }
+
+            return $"{CARD_NUMBER_MASK_PREFIX}{digits[^4..]}";
         }
 
         /// <summary>
@@ -127,6 +166,16 @@ namespace Domain.Entities
         public void ChangeComment(string? newComment)
         {
             Comment = newComment;
+            UpdatedAt = DateTime.UtcNow;
+        }
+
+        /// <summary>
+        /// Changes the card number used to pay for the order.
+        /// </summary>
+        /// <param name="newCardNumber">The new card number, or <c>null</c> to remove it. Only the last four digits are kept.</param>
+        public void ChangeCardNumber(string? newCardNumber)
+        {
+            CardNumber = newCardNumber is null ? null : MaskCardNumber(newCardNumber);
             UpdatedAt = DateTime.UtcNow;
         }
     }

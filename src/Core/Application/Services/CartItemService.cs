@@ -68,7 +68,15 @@ namespace Application.Services
 
         private static CartItemResponse MapToResponse(CartItem cartItem)
         {
-            return new CartItemResponse(cartItem.Id, cartItem.DishId, cartItem.Quantity);
+            return new CartItemResponse(
+                cartItem.Id,
+                cartItem.DishId,
+                cartItem.Dish.Name,
+                cartItem.Dish.Price,
+                cartItem.Dish.ImageUrl,
+                cartItem.Dish.RestaurantId,
+                cartItem.Dish.Restaurant.Name,
+                cartItem.Quantity);
         }
     }
 }

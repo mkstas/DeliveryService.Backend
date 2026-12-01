@@ -33,6 +33,18 @@ namespace Application.Abstractions.Cache
 
             public static string VerificationCode(string emailAddress)
                 => $"users:verification-code:{emailAddress}";
+
+            public static string EmailChangePending(Guid userId)
+                => $"users:email-change-pending:{userId}";
+
+            public static string EmailChangeCode(Guid userId)
+                => $"users:email-change-code:{userId}";
+
+            public static string PasswordChangePending(Guid userId)
+                => $"users:password-change-pending:{userId}";
+
+            public static string PasswordChangeCode(Guid userId)
+                => $"users:password-change-code:{userId}";
         }
 
         /// <summary>

@@ -10,6 +10,7 @@ namespace Application.DTOs.Orders
     /// <param name="Cost">The new order cost.</param>
     /// <param name="Details">The dishes included in the order.</param>
     /// <param name="Comment">The comment left by the user, if any.</param>
+    /// <param name="CardNumber">The new card number used to pay for the order, if any.</param>
     public record UpdateOrderRequest(
         [Required(ErrorMessage = "Status is required.")]
         string Status,
@@ -19,5 +20,8 @@ namespace Application.DTOs.Orders
 
         decimal Cost,
         IReadOnlyList<OrderDish>? Details = null,
-        string? Comment = null);
+        string? Comment = null,
+
+        [RegularExpression("^[0-9]{16}$", ErrorMessage = "Card number must consist of exactly 16 digits.")]
+        string? CardNumber = null);
 }

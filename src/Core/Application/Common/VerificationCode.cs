@@ -8,6 +8,11 @@ namespace Application.Common
     internal class VerificationCode
     {
         /// <summary>
+        /// The lifetime of a verification code in minutes.
+        /// </summary>
+        public const int LifetimeMinutes = 10;
+
+        /// <summary>
         /// Generates a verification code.
         /// </summary>
         /// <returns>Generated verification code</returns>
