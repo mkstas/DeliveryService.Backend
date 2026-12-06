@@ -11,7 +11,7 @@
 ### Установка проекта
 
 ```bash
-git clone git@github.com:mkstas/vault-lab.git
+git clone git@github.com:mkstas/DeliveryService.Backend.git
 ```
 
 ### Инициализация проекта
